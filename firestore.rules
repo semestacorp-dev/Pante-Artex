@@ -1,0 +1,207 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidOperatorProfile(data, userId) {
+      return data.keys().hasAll(['ownerId', 'displayName', 'email', 'theme', 'companyScope', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'displayName', 'email', 'theme', 'companyScope', 'createdAt', 'updatedAt'])
+        && data.ownerId is string
+        && isValidId(data.ownerId)
+        && data.ownerId == userId
+        && data.ownerId == request.auth.uid
+        && data.displayName is string
+        && data.displayName.size() <= 120
+        && data.email is string
+        && data.email.size() <= 180
+        && (data.theme == 'light' || data.theme == 'dark')
+        && data.companyScope is string
+        && data.companyScope.size() <= 80
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPolicySummary(mapData) {
+      return mapData is map
+        && mapData.keys().hasAll([
+          'allowCount',
+          'denyCount',
+          'argvCount',
+          'autoApproveMaxRisk',
+          'requireApprovalMinRisk',
+          'hardBlockMinRisk',
+          'maxRpsPerHost',
+          'maxConcurrentWorkers'
+        ])
+        && mapData.keys().hasOnly([
+          'allowCount',
+          'denyCount',
+          'argvCount',
+          'autoApproveMaxRisk',
+          'requireApprovalMinRisk',
+          'hardBlockMinRisk',
+          'maxRpsPerHost',
+          'maxConcurrentWorkers'
+        ])
+        && mapData.allowCount is int && mapData.allowCount >= 0 && mapData.allowCount <= 100
+        && mapData.denyCount is int && mapData.denyCount >= 0 && mapData.denyCount <= 100
+        && mapData.argvCount is int && mapData.argvCount >= 0 && mapData.argvCount <= 100
+        && mapData.autoApproveMaxRisk is int && mapData.autoApproveMaxRisk >= 0 && mapData.autoApproveMaxRisk <= 100
+        && mapData.requireApprovalMinRisk is int && mapData.requireApprovalMinRisk >= 0 && mapData.requireApprovalMinRisk <= 100
+        && mapData.hardBlockMinRisk is int && mapData.hardBlockMinRisk >= 0 && mapData.hardBlockMinRisk <= 100
+        && mapData.maxRpsPerHost is int && mapData.maxRpsPerHost >= 1 && mapData.maxRpsPerHost <= 100
+        && mapData.maxConcurrentWorkers is int && mapData.maxConcurrentWorkers >= 1 && mapData.maxConcurrentWorkers <= 16;
+    }
+
+    function isValidIntegrationsSummary(mapData) {
+      return mapData is map
+        && mapData.keys().hasAll(['enabledMcp', 'enabledSkills', 'enabledSync', 'enabledBots', 'inAppAlerts'])
+        && mapData.keys().hasOnly(['enabledMcp', 'enabledSkills', 'enabledSync', 'enabledBots', 'inAppAlerts'])
+        && mapData.enabledMcp is int && mapData.enabledMcp >= 0 && mapData.enabledMcp <= 50
+        && mapData.enabledSkills is int && mapData.enabledSkills >= 0 && mapData.enabledSkills <= 50
+        && mapData.enabledSync is int && mapData.enabledSync >= 0 && mapData.enabledSync <= 50
+        && mapData.enabledBots is int && mapData.enabledBots >= 0 && mapData.enabledBots <= 50
+        && mapData.inAppAlerts is bool;
+    }
+
+    function isValidRouting(mapData) {
+      return mapData is map
+        && mapData.keys().hasAll(['plannerProviderId', 'workerProviderId', 'verifierProviderId', 'fallbackProviderId'])
+        && mapData.keys().hasOnly(['plannerProviderId', 'workerProviderId', 'verifierProviderId', 'fallbackProviderId'])
+        && mapData.plannerProviderId is string && mapData.plannerProviderId.size() <= 64
+        && mapData.workerProviderId is string && mapData.workerProviderId.size() <= 64
+        && mapData.verifierProviderId is string && mapData.verifierProviderId.size() <= 64
+        && mapData.fallbackProviderId is string && mapData.fallbackProviderId.size() <= 64;
+    }
+
+    function isValidWorkspaceSnapshot(data, userId) {
+      return data.keys().hasAll([
+        'ownerId',
+        'scope',
+        'goalsCount',
+        'provedGoalsCount',
+        'pendingApprovalsCount',
+        'verifiedFindingsCount',
+        'policySummary',
+        'integrationsSummary',
+        'routing',
+        'createdAt',
+        'updatedAt'
+      ])
+        && data.keys().hasOnly([
+          'ownerId',
+          'scope',
+          'goalsCount',
+          'provedGoalsCount',
+          'pendingApprovalsCount',
+          'verifiedFindingsCount',
+          'policySummary',
+          'integrationsSummary',
+          'routing',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.ownerId is string
+        && isValidId(data.ownerId)
+        && data.ownerId == userId
+        && data.ownerId == request.auth.uid
+        && data.scope is string
+        && data.scope.size() <= 80
+        && data.goalsCount is int && data.goalsCount >= 0 && data.goalsCount <= 1000
+        && data.provedGoalsCount is int && data.provedGoalsCount >= 0 && data.provedGoalsCount <= 1000
+        && data.pendingApprovalsCount is int && data.pendingApprovalsCount >= 0 && data.pendingApprovalsCount <= 1000
+        && data.verifiedFindingsCount is int && data.verifiedFindingsCount >= 0 && data.verifiedFindingsCount <= 1000
+        && isValidPolicySummary(data.policySummary)
+        && isValidIntegrationsSummary(data.integrationsSummary)
+        && isValidRouting(data.routing)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // Private operator profile (strict PII isolation: owner only)
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if false;
+      allow create: if isVerifiedUser()
+        && isOwner(userId)
+        && isValidId(userId)
+        && isValidOperatorProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isOwner(userId)
+        && isValidId(userId)
+        && isValidOperatorProfile(incoming(), userId)
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'email', 'theme', 'companyScope', 'updatedAt']);
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      // Cloud-synced workspace snapshots owned strictly by the parent user
+      match /workspaces/{workspaceId} {
+        allow get: if isOwner(userId) && isValidId(userId) && isValidId(workspaceId)
+          && get(/databases/$(database)/documents/users/$(userId)).data.ownerId == request.auth.uid;
+        allow list: if isOwner(userId) && resource.data.ownerId == request.auth.uid;
+        allow create: if isVerifiedUser()
+          && isOwner(userId)
+          && isValidId(userId)
+          && isValidId(workspaceId)
+          && isValidWorkspaceSnapshot(incoming(), userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && exists(/databases/$(database)/documents/users/$(userId))
+          && get(/databases/$(database)/documents/users/$(userId)).data.ownerId == request.auth.uid;
+        allow update: if isVerifiedUser()
+          && isOwner(userId)
+          && isValidId(userId)
+          && isValidId(workspaceId)
+          && isValidWorkspaceSnapshot(incoming(), userId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'scope',
+            'goalsCount',
+            'provedGoalsCount',
+            'pendingApprovalsCount',
+            'verifiedFindingsCount',
+            'policySummary',
+            'integrationsSummary',
+            'routing',
+            'updatedAt'
+          ])
+          && get(/databases/$(database)/documents/users/$(userId)).data.ownerId == request.auth.uid;
+        allow delete: if isOwner(userId) && isValidId(userId) && isValidId(workspaceId)
+          && get(/databases/$(database)/documents/users/$(userId)).data.ownerId == request.auth.uid;
+      }
+    }
+  }
+}

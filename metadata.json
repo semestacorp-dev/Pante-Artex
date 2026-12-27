@@ -1,0 +1,6 @@
+{
+  "name": "ARTEX",
+  "description": "Self-hosted autonomous AI penetration testing dashboard for monitoring planner-worker agents, dual-graph exploration, evidence-backed findings, and safety rules.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

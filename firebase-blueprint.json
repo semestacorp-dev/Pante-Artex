@@ -1,0 +1,132 @@
+{
+  "entities": {
+    "OperatorProfile": {
+      "title": "OperatorProfile",
+      "description": "Private operator profile and workspace preferences strictly isolated per authenticated user.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the owning operator."
+        },
+        "displayName": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "Operator display name from Google sign-in."
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 180,
+          "description": "Verified operator email address (private)."
+        },
+        "theme": {
+          "type": "string",
+          "enum": ["light", "dark"],
+          "description": "Preferred UI color mode."
+        },
+        "companyScope": {
+          "type": "string",
+          "maxLength": 80,
+          "description": "Selected target scope filter in the sidebar."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the profile was first created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the profile was last updated."
+        }
+      },
+      "required": ["ownerId", "displayName", "email", "theme", "companyScope", "createdAt", "updatedAt"]
+    },
+    "WorkspaceSnapshot": {
+      "title": "WorkspaceSnapshot",
+      "description": "Compact cloud snapshot of an operator's ARTEX engagement metrics, policy bounds, routing, and enabled integration counts.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the owning operator."
+        },
+        "scope": {
+          "type": "string",
+          "maxLength": 80,
+          "description": "Active company/target scope label."
+        },
+        "goalsCount": {
+          "type": "integer",
+          "description": "Total testing goals tracked."
+        },
+        "provedGoalsCount": {
+          "type": "integer",
+          "description": "Goals closed via verified proof."
+        },
+        "pendingApprovalsCount": {
+          "type": "integer",
+          "description": "Human-in-the-loop approvals awaiting operator decision."
+        },
+        "verifiedFindingsCount": {
+          "type": "integer",
+          "description": "Evidence-backed findings marked verified."
+        },
+        "policySummary": {
+          "type": "object",
+          "description": "Compact summary of safety policy rule counts and thresholds."
+        },
+        "integrationsSummary": {
+          "type": "object",
+          "description": "Compact summary of enabled MCP, skill, sync, and alert connectors."
+        },
+        "routing": {
+          "type": "object",
+          "description": "Selected provider profile IDs per agent role."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the snapshot doc was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the snapshot doc was last updated."
+        }
+      },
+      "required": [
+        "ownerId",
+        "scope",
+        "goalsCount",
+        "provedGoalsCount",
+        "pendingApprovalsCount",
+        "verifiedFindingsCount",
+        "policySummary",
+        "integrationsSummary",
+        "routing",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": {
+        "$ref": "#/entities/OperatorProfile"
+      },
+      "description": "Private operator profile and UI preferences owned by userId."
+    },
+    "/users/{userId}/workspaces/{workspaceId}": {
+      "schema": {
+        "$ref": "#/entities/WorkspaceSnapshot"
+      },
+      "description": "Per-operator cloud-synced workspace summary snapshots."
+    }
+  }
+}
